@@ -40,7 +40,7 @@ import type { UseProjection } from './follow-checkout.js'
  * `dsh-git-panel` for pre-rename github/file installs still present in older
  * profiles. Register both so the detail-page configuration gate matches either.
  */
-const BUNDLE_KEYS = ['dsh-git-panel', '@xbzbing/dsh-git-panel'] as const
+const BUNDLE_KEYS = ['dsh-git-panel', '@uocnv1998/dsh-git-panel'] as const
 
 const inject = ['slots', 'locale', 'connection']
 

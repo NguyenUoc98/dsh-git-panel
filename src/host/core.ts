@@ -11,6 +11,7 @@ import { isSafeBranchName, isSafePath, isSafeRemoteName } from './validate.js'
 import { isMissingPathError, isOutwardSelector, isWithin, repoDirCertified, repoDirExternal, repoDirFor, scanRepos, samePath, type RepoFs } from './repos.js'
 import { listWorkspaceFiles, scanCodeWorkspace } from './code-workspace.js'
 import type { CodeWorkspaceCacheEntry, CodeWorkspaceScan } from './code-workspace.js'
+import { multiRootExternalRoots } from './multi-root.js'
 import { checkoutGitDir, isOwnCheckout, parseWorktreePorcelain, worktreeCheckouts } from './worktrees.js'
 import type { WorktreeCheckout, WorktreeInfo } from './worktrees.js'
 import { FLOW_WORKTREE_POOL, MAX_BYTES_LIMITS, REPO_LIMITS, SUGGEST_LANGUAGE_DEFAULT, SUGGEST_LANGUAGES, SUGGEST_LIMITS, SUGGEST_PROMPT_MAX_BYTES, FULL_CHANGES_MAX } from './types.js'
@@ -571,20 +572,43 @@ async function probeToplevel(deps: SnapshotDeps, dir: string): Promise<string | 
   return /not a git repository/i.test(probe.run.stderr) ? false : null
 }
 
-/** External repository roots the session's `.code-workspace` file certifies. */
+/**
+ * External repository roots the session reaches: the ones its `.code-workspace`
+ * file certifies, plus the directories the multi-root workspace plugin has
+ * registered for this cwd.
+ *
+ * The sandbox already grants the registered directories; what is missing is the
+ * panel's own allow-list, so a hub session whose repositories were added with
+ * `/workspace-folders` shows an empty switcher. Both sources are explicit
+ * registrations that passed the same certification, so they merge into one list
+ * — the third door (`repoDirExternal`) admits any member of it.
+ */
 export async function sessionExternalRoots(
   deps: SnapshotDeps,
   cwd: string,
   codeWorkspace: string,
 ): Promise<CodeWorkspaceScan> {
-  return scanCodeWorkspace(
+  const toplevel = (dir: string): Promise<string | false | null> => gitToplevel(deps, dir)
+  const scan = await scanCodeWorkspace(
     deps.fs,
-    (dir) => gitToplevel(deps, dir),
+    toplevel,
     cwd,
     codeWorkspace,
     deps.codeWorkspaceCache,
     deps.signal,
   )
+  const registered = await multiRootExternalRoots(deps.fs, toplevel, cwd, deps.signal)
+  if (registered.length === 0) return scan
+  const seen = new Set(scan.roots.map((root) => rootKey(root.root)))
+  const roots = [...scan.roots]
+  for (const root of registered) {
+    const identity = rootKey(root.root)
+    if (seen.has(identity)) continue
+    seen.add(identity)
+    roots.push(root)
+  }
+  roots.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return { ...scan, roots }
 }
 
 /**
@@ -1106,8 +1130,8 @@ async function admittedCheckouts(
   // scan cache is keyed by its file stamp — and a cached set built from a
   // different allow-list must not answer: removing a folder has to withdraw its
   // whole family at once (ADR-0035).
-  const scan = codeWorkspace === 'off' ? null : await sessionExternalRoots(deps, cwd, codeWorkspace)
-  const anchors = scan === null ? [] : scan.roots.map((root) => root.root)
+  const scan = await sessionExternalRoots(deps, cwd, codeWorkspace)
+  const anchors = scan.roots.map((root) => root.root)
   if (options.fresh !== true) {
     const cached = deps.worktreeCache?.get(key)
     if (cached !== undefined && Date.now() - cached.at < WORKTREE_CERT_CACHE_MS && sameAnchors(cached.anchors, anchors)) {
@@ -1127,7 +1151,7 @@ async function admittedCheckouts(
   const own = answer.kind === 'ok'
     ? await ownCheckouts(deps, cwd, answer.infos)
     : answer.kind === 'not-a-repo' ? [] : null
-  const external = scan === null
+  const external = scan.roots.length === 0
     ? { checkouts: [], answered: true }
     : await externalCheckouts(deps, cwd, codeWorkspace, scan, anchors, options.fresh === true)
   const answered = own !== null && external.answered
@@ -1174,13 +1198,11 @@ export async function canAddressCheckout(
   // exists. A workspace file may name a linked checkout, so exact membership
   // alone misses the primary. Prove its own `.git` points at that anchor's
   // common dir, as the certified family does, without requiring a pool first.
-  if (codeWorkspace !== 'off') {
-    const external = await sessionExternalRoots(deps, cwd, codeWorkspace)
-    if (external.roots.some((root) => samePath(root.root, real))) return true
-    for (const root of external.roots) {
-      const common = await gitCommonDir(deps, root.root)
-      if (common !== null && await isOwnCheckout(deps.fs, common, real, true)) return true
-    }
+  const external = await sessionExternalRoots(deps, cwd, codeWorkspace)
+  if (external.roots.some((root) => samePath(root.root, real))) return true
+  for (const root of external.roots) {
+    const common = await gitCommonDir(deps, root.root)
+    if (common !== null && await isOwnCheckout(deps.fs, common, real, true)) return true
   }
   const reachable = await admittedCheckouts(deps, cwd, codeWorkspace)
   return reachable.checkouts.some((entry) => samePath(entry.root, real))
@@ -1321,7 +1343,10 @@ async function workspaceState(
 } | null> {
   let external: CodeWorkspaceScan | null
   try {
-    external = codeWorkspace === 'off' ? null : await sessionExternalRoots(deps, cwd, codeWorkspace)
+    const scan = await sessionExternalRoots(deps, cwd, codeWorkspace)
+    // Nothing configured and nothing registered stays "not configured", which
+    // is what offers the `.code-workspace` hint below.
+    external = scan.state === undefined && scan.roots.length === 0 ? null : scan
   } catch (error) {
     if (deps.signal?.aborted === true) return null
     throw error

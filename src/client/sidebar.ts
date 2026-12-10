@@ -25,7 +25,7 @@ import type { UseContextMenu } from './menu-types.js'
 
 /** This implementation's identity in the tab system, and the key the body and
  * title register under. */
-export const SIDEBAR_ID = '@xbzbing/dsh-git-panel'
+export const SIDEBAR_ID = '@uocnv1998/dsh-git-panel'
 
 /** The page type's discriminator — what `openTab` names. */
 export const SIDEBAR_KIND = 'dsh-git-panel'

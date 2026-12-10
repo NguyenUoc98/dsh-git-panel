@@ -15,7 +15,7 @@ import { renderBranchDrawer } from './overview-drawer.js'
 import type { GitAction, GitSnapshot, GraphCommit, ResetMode, DiffViewMode } from './types.js'
 import type { GitKey } from './locales.js'
 import { ArrowLeftIcon, ChevronIcon, CloseIcon, CommitIcon, FilterIcon, RefreshIcon, ResetIcon, RevertIcon, TagIcon } from './icons.js'
-import { layoutGraph, graphWidth, type GraphRow } from './git-graph.js'
+import { layoutGraph, graphWidth, rowGraphWidth, type GraphRow } from './git-graph.js'
 import { layoutFilteredGraph } from './filtered-graph.js'
 import { GRAPH_LANE_W } from './CommitGraph.js'
 import { HISTORY_PATH_SEARCH_MAX_LENGTH, isHistoryFiltered } from './types.js'
@@ -51,7 +51,7 @@ import { ReposSection, type RepositoriesHost } from './ReposSection.js'
 import { useRowSlider } from './row-slider.js'
 import { useTimeColumnWidth } from './use-time-column.js'
 import { useElementWidth } from './use-element-width.js'
-import { commitColumns } from './commit-columns.js'
+import { commitColumns, commitRowTemplate } from './commit-columns.js'
 import { buildTops, windowRange, VIEWPORT_FALLBACK, VOVERSCAN } from './virtual-list.js'
 import { useViewportTracker } from './use-viewport.js'
 import { canPush, canSetUpstream, canSync } from './push-policy.js'
@@ -632,7 +632,13 @@ export function OverviewTab({ remote, sessionId, visible = true, defaultDiffView
   // outside the selection fill, once the list could scroll sideways.
   const { setEl: trackWidth, width: listWidth } = useElementWidth()
   const columns = commitColumns(listWidth, graphW, timeW)
-  const gridTpl = compact || stacked ? `${graphW}px minmax(0,1fr)` : columns.template
+  // Wide rows size the graph track to their own lanes, so a message starts beside
+  // its own graph rather than at the column's widest left edge. The tier (which
+  // fixed tracks exist) stays shared, so the right-hand columns stay aligned;
+  // compact and stacked keep one shared track.
+  const gridTplFor = (row: GraphRow): string => compact || stacked
+    ? `${graphW}px minmax(0,1fr)`
+    : commitRowTemplate(columns, Math.max(GRAPH_LANE_W, rowGraphWidth(row) * GRAPH_LANE_W))
 
   const onScroll = (): void => {
     const el = listRef.current
@@ -1426,7 +1432,7 @@ export function OverviewTab({ remote, sessionId, visible = true, defaultDiffView
             selected: selected?.hash === row.commit.hash,
             // snapshot.head is Git's unique abbreviation; history uses full hashes.
             current: !snapshot.unborn && snapshot.head !== null && snapshot.head !== '' && row.commit.hash.startsWith(snapshot.head),
-            gridTpl, laneCount, now, compact, stacked, rowH,
+            gridTpl: gridTplFor(row), laneCount: rowGraphWidth(row), now, compact, stacked, rowH,
             showHash: columns.showHash, showAuthor: columns.showAuthor,
             // Keyed by hash, not closed over the row: a fresh closure per row would
             // defeat the memo and rebuild every row's graph on any hover.

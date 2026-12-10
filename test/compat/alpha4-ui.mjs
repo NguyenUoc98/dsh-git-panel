@@ -18,7 +18,7 @@ const target = resolve(ROOT, 'test/compat/dsh-alpha4')
 const require = createRequire(join(target, 'package.json'))
 const packages = ['dsh-client-ui-react', 'dsh-client-ui-slots', 'dsh-client-ui-dockkit', 'dsh-client-ui-primitives']
 const bootstrapId = '@deepseek-ai/dsh-client-modules'
-const pluginId = '@xbzbing/dsh-git-panel'
+const pluginId = '@uocnv1998/dsh-git-panel'
 // Narrow subprocess mode belongs only to the causal fault self-tests. The
 // default invocation still executes every existing release UI assertion.
 const proofOnly = process.argv.includes('--tooltip-proof-only')

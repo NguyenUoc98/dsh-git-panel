@@ -156,7 +156,7 @@ function loadClient() {
 
 test('client bundle is a ModuleLoader registration with id dsh-git-panel', () => {
   const handoff = loadClient()
-  assert.equal(handoff.id, '@xbzbing/dsh-git-panel')
+  assert.equal(handoff.id, '@uocnv1998/dsh-git-panel')
   assert.equal(typeof handoff.factory, 'function')
 })
 
@@ -168,7 +168,7 @@ test('install identity is consistent across manifest, patch row, bundle id', () 
   const patch = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8')
   const handoff = loadClient()
   const rowName = /name:\s*['"]?([^\s'"]+)/.exec(patch)?.[1]
-  assert.equal(pkg.name, '@xbzbing/dsh-git-panel')
+  assert.equal(pkg.name, '@uocnv1998/dsh-git-panel')
   assert.equal(rowName, pkg.name, 'cordis.patch.yml row name must equal package name')
   assert.equal(handoff.id, pkg.name, 'ModuleLoader registration id must equal package name')
   // `dsh.client.inject` names client PACKAGE rows — dsh uses the edges to order

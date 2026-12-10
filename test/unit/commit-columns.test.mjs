@@ -9,8 +9,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  COMMIT_AUTHOR_W, COMMIT_GAP, COMMIT_HASH_W, COMMIT_ROW_PAD, COMMIT_SUBJECT_COMFORT, CSS_PARTS,
-  commitColumns,
+  COMMIT_AUTHOR_W, COMMIT_GAP, COMMIT_GRAPH_MAX_SHARE, COMMIT_HASH_W, COMMIT_ROW_PAD,
+  COMMIT_SUBJECT_COMFORT, CSS_PARTS, commitColumns, commitRowTemplate,
 } from '../../lib/testkit.mjs'
 
 const GRAPH = 14
@@ -60,13 +60,39 @@ test('every tier fits the width that chose it, and its fixed tracks can give way
   }
 })
 
-test('the graph track shrinks instead of pushing the date out', () => {
+test('the graph track gives way instead of pushing the date out', () => {
   // A repo whose first page keeps a dozen lanes open wants more room than the
   // column has; a fixed graph track used to overflow the row (and clipped the
   // date once the list stopped scrolling sideways).
   const wideGraph = 12 * GRAPH
   const columns = commitColumns(150, wideGraph, TIME)
-  assert.match(columns.template, new RegExp(`minmax\\(0,${wideGraph}px\\)`), columns.template)
+  const track = Number(/minmax\(0,(\d+)px\)/.exec(columns.template)?.[1])
+  assert.ok(track <= Math.floor(150 * COMMIT_GRAPH_MAX_SHARE), columns.template)
+  assert.match(columns.template, /minmax\(0,1fr\)/, 'the subject still absorbs the remainder')
+})
+
+test('a many-lane graph leaves the subject a readable width', () => {
+  // The reported case: a ~785px history column whose page keeps 48 parallel
+  // lanes. The graph track is sized before the subject's `1fr`, so an uncapped
+  // 672px graph left the subject 19px — one clipped ref chip, no message.
+  const available = 785
+  const columns = commitColumns(available, 48 * GRAPH, TIME)
+  const track = Number(/minmax\(0,(\d+)px\)/.exec(columns.template)?.[1])
+  const subject = available - track - TIME - 2 * COMMIT_GAP - COMMIT_ROW_PAD
+  assert.ok(subject >= COMMIT_SUBJECT_COMFORT, `subject ${subject}px must stay readable: ${columns.template}`)
+})
+
+test('a row sizes its graph track to its own lanes', () => {
+  // The message hugs its own graph: a three-lane row does not reserve the width
+  // of the widest row in the page. The tier is shared, so only the subject moves.
+  const columns = commitColumns(785, 48 * GRAPH, TIME)
+  const narrow = commitRowTemplate(columns, 3 * GRAPH)
+  assert.match(narrow, new RegExp(`^minmax\\(0,${3 * GRAPH}px\\) `), narrow)
+  assert.equal(trackCount(narrow), trackCount(columns.template), 'the tier is unchanged')
+  assert.match(narrow, /minmax\(0,1fr\)/, 'the message absorbs the freed width')
+  // A row may never widen the track past what the tier allowed.
+  const wide = commitRowTemplate(columns, 999 * GRAPH)
+  assert.match(wide, new RegExp(`^minmax\\(0,${columns.graphTrackW}px\\) `), wide)
 })
 
 test('the row floor fits the narrowest history column the layout allows', () => {

@@ -55,10 +55,18 @@ export interface GraphLink {
 /** Total lane count used across all rows (for width sizing). */
 export function graphWidth(rows: readonly GraphRow[]): number {
   let max = 0
-  for (const row of rows) {
-    max = Math.max(max, row.lane + 1)
-    for (const e of row.edges) max = Math.max(max, e.fromLane + 1, e.toLane + 1)
-  }
+  for (const row of rows) max = Math.max(max, rowGraphWidth(row))
+  return max
+}
+
+/**
+ * Lanes one row's own graph occupies — the node's lane plus every lane an edge
+ * touches. A row's grid needs no more than this, so a commit with three lanes
+ * gets a three-lane graph track instead of the widest one in the page.
+ */
+export function rowGraphWidth(row: GraphRow): number {
+  let max = row.lane + 1
+  for (const e of row.edges) max = Math.max(max, e.fromLane + 1, e.toLane + 1)
   return max
 }
 
@@ -217,4 +225,3 @@ export function layoutGraph(commits: readonly GraphCommit[], style: GraphStyle, 
   }
   return rows
 }
-

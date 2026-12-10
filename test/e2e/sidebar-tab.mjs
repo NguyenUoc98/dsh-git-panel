@@ -240,7 +240,7 @@ try {
     assert.equal(m.sidebarTitle, true, 'the sidebar title seat is registered')
     assert.equal(m.types.length, 1, 'exactly one page type is registered')
     assert.equal(m.types[0].kind, 'dsh-git-panel', 'the page type is named by its kind')
-    assert.equal(m.types[0].id, '@xbzbing/dsh-git-panel', 'the implementation identity is the package name')
+    assert.equal(m.types[0].id, '@uocnv1998/dsh-git-panel', 'the implementation identity is the package name')
     assert.equal(m.types[0].keepMounted, true, 'a visited body stays mounted so unsaved work survives')
     assert.equal(m.types[0].guide.length, 1, 'the type contributes one guide entry')
     assert.equal(m.guideIcons?.length, 2, 'the probe renders two glyph copies')

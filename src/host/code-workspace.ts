@@ -356,7 +356,7 @@ export async function listWorkspaceFiles(fs: CodeWorkspaceFs, cwd: string): Prom
  * cheap filesystem probe found a `.git` entry — a folder pointing at an
  * ordinary directory costs no process.
  */
-async function resolveFolder(
+export async function resolveFolder(
   fs: CodeWorkspaceFs,
   toplevel: (dir: string) => Promise<string | false | null>,
   cwdReal: string,
