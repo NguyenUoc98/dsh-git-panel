@@ -310,7 +310,7 @@ test('the detail documents load their images from absolute URLs', () => {
   // http(s) URL only; docs/ assets do not ship, so a relative image never loads.
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
   const details = readdirSync(new URL('../../docs/details/', import.meta.url)).filter((f) => f.endsWith('.md'))
-  for (const doc of ['README.md', 'README.en.md', ...details.map((f) => `docs/details/${f}`)]) {
+  for (const doc of ['README.md', 'README.zh.md', ...details.map((f) => `docs/details/${f}`)]) {
     const text = readFileSync(new URL(`../../${doc}`, import.meta.url), 'utf8')
     const images = [...text.matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((m) => m[1])
     if (doc.startsWith('README')) assert.ok(images.length > 0, `${doc} has images`)

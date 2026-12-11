@@ -2,7 +2,7 @@
 
 `dsh-git-panel` 的操作指南。动手前阅读本文件。
 
-- 功能与用户行为以 `README.md` / `README.en.md`、源码和测试为准。
+- 功能与用户行为以 `README.md` / `README.zh.md`、源码和测试为准。
 - 决策背景以 [`docs/adr/README.md`](docs/adr/README.md) 及对应 ADR 为准；本文件只保留操作规则和容易踩错的约束。
 - host/client 的职责见 [`README.md`](README.md)「架构」和 [`docs/adr/0001-two-halves-and-rpc-boundary.md`](docs/adr/0001-two-halves-and-rpc-boundary.md)。
 
