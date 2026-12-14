@@ -1,6 +1,6 @@
 # dsh-git-panel
 
-English | [简体中文](./README.zh.md)
+English | [Chinese](./README.zh.md)
 
 ![dsh-git-panel](https://cdn.jsdelivr.net/gh/xbzbing/dsh-git-panel@main/docs/assets/banner.png)
 
